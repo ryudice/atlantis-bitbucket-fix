@@ -67,6 +67,7 @@ const (
 	BitbucketBaseURLFlag             = "bitbucket-base-url"
 	BitbucketTokenFlag               = "bitbucket-token"
 	BitbucketUserFlag                = "bitbucket-user"
+	BitbucketGitUserFlag             = "bitbucket-git-user"
 	BitbucketWebhookSecretFlag       = "bitbucket-webhook-secret"
 	CheckoutDepthFlag                = "checkout-depth"
 	CheckoutStrategyFlag             = "checkout-strategy"
@@ -251,7 +252,10 @@ var stringFlags = map[string]stringFlag{
 		defaultValue: DefaultAutoplanFileList,
 	},
 	BitbucketUserFlag: {
-		description: "Bitbucket username of API user.",
+		description: "Bitbucket username (or email for Bitbucket Cloud API v2) of API user. For Bitbucket Cloud, use email for API operations.",
+	},
+	BitbucketGitUserFlag: {
+		description: "Optional Bitbucket username for git operations. Use this if your git clone requires a different username than API operations. For Bitbucket Cloud with API tokens, set this to your username and --bitbucket-user to your email.",
 	},
 	BitbucketTokenFlag: {
 		description: "Bitbucket app password of API user. Can also be specified via the ATLANTIS_BITBUCKET_TOKEN environment variable.",
@@ -1170,6 +1174,7 @@ func (s *ServerCmd) trimAtSymbolFromUsers(userConfig *server.UserConfig) {
 	userConfig.GiteaUser = strings.TrimPrefix(userConfig.GiteaUser, "@")
 	userConfig.GitlabUser = strings.TrimPrefix(userConfig.GitlabUser, "@")
 	userConfig.BitbucketUser = strings.TrimPrefix(userConfig.BitbucketUser, "@")
+	userConfig.BitbucketGitUser = strings.TrimPrefix(userConfig.BitbucketGitUser, "@")
 	userConfig.AzureDevopsUser = strings.TrimPrefix(userConfig.AzureDevopsUser, "@")
 }
 

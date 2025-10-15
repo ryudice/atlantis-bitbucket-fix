@@ -334,7 +334,31 @@ atlantis server --bitbucket-user="myuser"
 ATLANTIS_BITBUCKET_USER="myuser"
 ```
 
-Bitbucket username of API user.
+Bitbucket username (or email for Bitbucket Cloud API v2) of API user.
+
+::: tip NOTE
+For Bitbucket Cloud with API tokens, use your **email address** for this field to authenticate API calls.
+If git operations require a different username, use `--bitbucket-git-user` to specify the username for git cloning.
+:::
+
+### `--bitbucket-git-user`
+
+```bash
+atlantis server --bitbucket-git-user="myusername"
+# or
+ATLANTIS_BITBUCKET_GIT_USER="myusername"
+```
+
+Optional Bitbucket username for git operations. Use this if your git clone requires a different username than API operations.
+
+::: tip USE CASE
+For Bitbucket Cloud with API tokens:
+- Set `--bitbucket-user` to your **email address** (for API authentication)
+- Set `--bitbucket-git-user` to your **username** (for git clone authentication)
+- Both will use the same token from `--bitbucket-token`
+
+This solves the issue where Bitbucket Cloud API v2 requires email:token for API calls but username:token for git operations.
+:::
 
 ### `--bitbucket-webhook-secret` <Badge text="v0.36.0+" type="info"/>
 

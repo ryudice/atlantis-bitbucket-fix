@@ -1,0 +1,94 @@
+name: test-image
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and Test Image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKER_REPO: ghcr.io/${{ github.repository }}
+      IMAGE_TAG: test-${{ github.sha }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4
+
+    - name: Set up Go
+      uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+      with:
+        go-version-file: "go.mod"
+
+    - name: Run Go Tests
+      run: |
+        go test ./... -v -short
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3
+
+    - name: Login to GitHub Container Registry
+      if: github.event_name != 'pull_request'
+      uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build Docker Image (Alpine)
+      uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6
+      with:
+        context: .
+        push: ${{ github.event_name != 'pull_request' }}
+        tags: |
+          ${{ env.DOCKER_REPO }}:${{ env.IMAGE_TAG }}-alpine
+          ${{ env.DOCKER_REPO }}:test-latest-alpine
+        target: alpine
+        build-args: |
+          ATLANTIS_BASE_TAG_TYPE=alpine
+          ATLANTIS_VERSION=test
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        platforms: linux/amd64
+
+    - name: Build Docker Image (Debian)
+      uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6
+      with:
+        context: .
+        push: ${{ github.event_name != 'pull_request' }}
+        tags: |
+          ${{ env.DOCKER_REPO }}:${{ env.IMAGE_TAG }}-debian
+          ${{ env.DOCKER_REPO }}:test-latest-debian
+        target: debian
+        build-args: |
+          ATLANTIS_BASE_TAG_TYPE=debian
+          ATLANTIS_VERSION=test
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        platforms: linux/amd64
+
+    - name: Test Image (Quick Smoke Test)
+      run: |
+        docker pull ${{ env.DOCKER_REPO }}:test-latest-alpine || docker build -t ${{ env.DOCKER_REPO }}:test-latest-alpine --target alpine .
+        docker run --rm ${{ env.DOCKER_REPO }}:test-latest-alpine version
+        echo "✅ Image smoke test passed"
+
+    - name: Output Image Tags
+      if: github.event_name != 'pull_request'
+      run: |
+        echo "🎉 Images published to:"
+        echo "  - ${{ env.DOCKER_REPO }}:${{ env.IMAGE_TAG }}-alpine"
+        echo "  - ${{ env.DOCKER_REPO }}:${{ env.IMAGE_TAG }}-debian"
+        echo "  - ${{ env.DOCKER_REPO }}:test-latest-alpine"
+        echo "  - ${{ env.DOCKER_REPO }}:test-latest-debian"

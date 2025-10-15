@@ -365,7 +365,13 @@ func NewServer(userConfig UserConfig, config Config) (*Server, error) {
 			if bitbucketBaseURL == "https://api.bitbucket.org" {
 				bitbucketBaseURL = "bitbucket.org"
 			}
-			if err := vcs.WriteGitCreds(userConfig.BitbucketUser, userConfig.BitbucketToken, bitbucketBaseURL, home, logger, false); err != nil {
+			// Use BitbucketGitUser if specified, otherwise fall back to BitbucketUser
+			// This allows separate usernames for git operations vs API operations
+			gitUser := userConfig.BitbucketUser
+			if userConfig.BitbucketGitUser != "" {
+				gitUser = userConfig.BitbucketGitUser
+			}
+			if err := vcs.WriteGitCreds(gitUser, userConfig.BitbucketToken, bitbucketBaseURL, home, logger, false); err != nil {
 				return nil, err
 			}
 		}
