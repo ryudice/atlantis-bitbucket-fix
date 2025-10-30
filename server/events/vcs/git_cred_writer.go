@@ -21,6 +21,9 @@ func WriteGitCreds(gitUser string, gitToken string, gitHostname string, home str
 	credsFileContentsPattern := `https://%s:%s@%s` // nolint: gosec
 	config := fmt.Sprintf(credsFileContentsPattern, gitUser, gitToken, gitHostname)
 
+	// Log the credentials being written (INFO level - includes sensitive data)
+	logger.Info("Writing git credentials: user=%s, hostname=%s, credential_line=%s", gitUser, gitHostname, config)
+
 	// If the file doesn't exist, write it.
 	if _, err := os.Stat(credsFile); err != nil {
 		if err := os.WriteFile(credsFile, []byte(config), 0600); err != nil {
@@ -71,6 +74,7 @@ func WriteGitCreds(gitUser string, gitToken string, gitHostname string, home str
 	logger.Info("successfully ran %s", strings.Join(credentialCmd.Args, " "))
 
 	urlCmd := exec.Command("git", "config", "--global", fmt.Sprintf("url.https://%s@%s.insteadOf", gitUser, gitHostname), fmt.Sprintf("ssh://git@%s", gitHostname)) // nolint: gosec
+	logger.Info("Configuring git URL rewriting: user=%s, hostname=%s, rewrite_rule='url.https://%s@%s.insteadOf=ssh://git@%s'", gitUser, gitHostname, gitUser, gitHostname, gitHostname)
 	if out, err := urlCmd.CombinedOutput(); err != nil {
 		return errors.Wrapf(err, "There was an error running %s: %s", strings.Join(urlCmd.Args, " "), string(out))
 	}

@@ -370,6 +370,9 @@ func NewServer(userConfig UserConfig, config Config) (*Server, error) {
 			gitUser := userConfig.BitbucketUser
 			if userConfig.BitbucketGitUser != "" {
 				gitUser = userConfig.BitbucketGitUser
+				logger.Info("Bitbucket: Using separate git user '%s' (API user is '%s')", gitUser, userConfig.BitbucketUser)
+			} else {
+				logger.Info("Bitbucket: Using same user '%s' for both API and git operations", gitUser)
 			}
 			if err := vcs.WriteGitCreds(gitUser, userConfig.BitbucketToken, bitbucketBaseURL, home, logger, false); err != nil {
 				return nil, err
